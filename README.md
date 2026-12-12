@@ -23,15 +23,15 @@ RQ2 tests conclusion stability under specified pipeline changes; it does not mod
 2. **Measure imagery's incremental value.** Select and extract visual features informed by a literature review of those found most useful in prior crash-prediction studies. Compare road-only and road-plus-image XGBoost models on identical segments and geographic test assignments. Report held-out average precision, termed **PR-AUC** here, and **ΔPR-AUC = PR-AUC(image model) − PR-AUC(road-only model)**.
 3. **Assess conclusion stability.** Conduct approximately two to three focused sensitivity checks addressing crash matching, image matching, or image coverage. Report ΔPR-AUC, cohort composition, and prevalence for each condition. A gain that disappears or reverses under stricter rules is a meaningful result; improvement is a hypothesis, not a requirement for project success.
 
-## Data collection plan
+## Data Collection
 
-| Source | Required data | Collection method |
+The preliminary Boston analysis used two MassDOT datasets. The crash records provided the outcome data, and the road inventory provided segment geometry for spatial matching and roadway attributes for modeling.
+
+| Source | Data used | Workflow |
 | --- | --- | --- |
-| [MassDOT 2022 Road Inventory](https://gis.massdot.state.ma.us/arcgis/rest/services/Roads/RoadInventoryYearEndFiles/FeatureServer/8) | Segment geometry, length, road class, lanes, width, speed, AADT, and measurement year | Paginated ArcGIS REST API requests; preserve the 2022 snapshot and field definitions. |
-| [MassDOT IMPACT annual crash layers](https://gis.crashdata.dot.mass.gov/arcgis/rest/services/MassDOT) | 2023–2025 crash identifiers, coordinates, reported road name, and junction classification | Paginated ArcGIS REST API requests; deduplicate records and retain matching audit fields. |
-| [Mapillary API](https://www.mapillary.com/developer) | Coordinates, capture dates, available precomputed visual detections, and street photographs where needed | Query eligible images and their available processed outputs through the API; download representative photographs when local feature extraction is needed. |
-
-Cleaning will follow the [MassDOT data dictionary](https://www.mass.gov/doc/road-inventory-data-dictionary/download): check units, missing-value codes, duplicate features, and invalid geometries. AADT will come from the pre-outcome inventory snapshot. Unknown measurement years and missing values will be flagged; missing AADT will receive training-fitted imputation. AADT and segment length approximate differences in traffic exposure, but the binary target is not a crash rate per traveler. Busier and longer road segments generally have more opportunities for crashes because they carry more vehicle travel. A higher predicted probability of at least one crash therefore does not necessarily mean that an individual traveler faces greater risk on that segment.
+| [MassDOT IMPACT annual crash layers](https://gis.crashdata.dot.mass.gov/arcgis/rest/services/MassDOT) | Police-reported crashes from 2023–2025, including crash locations and junction classifications. | [`notebooks/00b_crash_data_cleaning.ipynb`](notebooks/00b_crash_data_cleaning.ipynb) documents the crash data cleaning. |
+| [MassDOT 2022 Road Inventory](https://gis.massdot.state.ma.us/arcgis/rest/services/Roads/RoadInventoryYearEndFiles/FeatureServer/8) | Road-segment geometry and roadway attributes, including road type, road width, and traffic counts where available. | [`notebooks/01_road_inventory_cleaning.ipynb`](notebooks/01_road_inventory_cleaning.ipynb) documents the download and cleaning of the road inventory. |
+| [Mapillary](https://www.mapillary.com/developer) | Street-level imagery for the follow-up image-feature experiments. | The study specifies a capture date before January 1, 2023, so eligible images predate the crash observation period. |
 
 ## Geographic scope and preliminary feasibility
 
@@ -49,13 +49,13 @@ At the end of **Week 2**, we will publish the coverage audit and freeze geograph
 
 ![Core workflow for comparing road-only and road-plus-image crash prediction models](Research_Workflow.png)
 
-### Dataset and label construction
+### Data Cleaning and Label Construction
 
-The analysis unit will be one eligible 2022 MassDOT road-inventory line record. We will measure the distance from each crash location to nearby road segments in meters. To assess which segment it belongs to, we will check whether the reported road name matches the segment’s name and whether another nearby segment is almost equally close. Explicit intersection records and unknown junction classifications will be excluded from the final non-intersection analysis and counted separately. We will use the source data’s junction codes and definitions to identify non-intersection crashes, and manually review a sample to check that these records are classified correctly.
+We focused on Boston and matched qualifying non-intersection crash records from 2023–2025 to road segments in the 2022 MassDOT Road Inventory. We excluded intersection crashes because several adjoining road segments could be plausible matches for the same crash.
 
-Crashes that cannot be assigned clearly to one segment will remain unmatched. If any planned crash-matching rule leaves an assignment unclear, all candidate segments for that unresolved crash will be excluded from every crash-matching comparison. Each comparison will therefore use the same set of road segments. A zero means **no supported crash assigned under that condition**, not proof that no crash occurred. The audit will document events omitted by stricter matching rules.
+The unit of analysis was one road segment. A segment received a positive label if at least one qualifying crash was matched to it during the study period. A negative label indicates that the matching procedure assigned no qualifying crash to the segment.
 
-Images must have a verified pre-2023 capture date and an accepted road assignment. Representative images will be selected using fixed date and geometric rules without consulting crash outcomes. We will first review prior street-imagery and crash studies, including the work cited above, to select a small set of visual features. We will prioritize precomputed visual information available through the Mapillary API, such as [object detections](https://help.mapillary.com/hc/en-us/articles/115000967191-Object-detections), using results linked to eligible pre-2023 images. If required features are unavailable or insufficient, we will supplement them using a lightweight pretrained vision model that can run on our local hardware. The final feature set will depend on the literature, API availability, and a small-scale feasibility test. We will record feature sources and manually check sample outputs; missing detections will not automatically be treated as evidence that an object is absent. If we use pixel proportions, we will interpret them as visible scene characteristics rather than physical road or sidewalk widths. Image age, season, and viewpoint will be documented where available.
+Traffic-count availability varied across road segments. We included an indicator for whether traffic counts were available. The binary outcome captures whether a segment had a recorded crash during the study period. It does not measure crashes per traveler.
 
 ### Main experiment: RQ1
 
