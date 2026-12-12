@@ -106,6 +106,14 @@ If API features are limited and local processing is slow, we will reduce the fea
 
 If usable visual data are insufficient, we will complete a road-inventory-only analysis within the same Greater Boston study scope and retain the 2023–2025 non-intersection crash outcome. The work will focus on cleaning road and crash data, training and evaluating the road-only model, and examining sensitivity to crash-matching criteria. We will also analyze usable pre-2023 image coverage by municipality and road class, reporting where imagery is available and which types of roads are underrepresented. The imagery-benefit question will remain unanswered, and the final report will explain this limitation.
 
+## Statistical EDA and Road-Only Validation
+
+In the Boston training data, longer segments were more likely to have at least one matched crash. This is a segment-level association, not a crash rate per mile. Screening flagged traffic-volume estimates increased the share of training segments without usable annual average daily traffic (AADT) from 18.6% to 63.7%.
+
+In a separate road-only logistic regression experiment, modeling log segment length and log AADT as separate predictors instead of a single traffic × length term raised mean average precision from **0.3431 to 0.3847** across four spatial validation folds. On the previously inspected set of 5,368 test segments, AP went from 0.3524 to 0.3698; that comparison is exploratory. Adding speed limits or lane counts did not meet the preset improvement criterion, so we retained the simpler model.
+
+See the [statistical EDA report and reproduction instructions](analysis/statistical_model_review/README.md) and the [speed and lane ablation](analysis/statistical_model_review/ROAD_ABLATION.md). These results concern the road-only model, not the incremental value of imagery.
+
 ## References
 
 - Ye, X., et al. (2025). [*Street View Imagery in Traffic Crash and Road Safety Analysis: A Review*](https://doi.org/10.1007/s12061-025-09653-7). *Applied Spatial Analysis and Policy*, 18, Article 50.
